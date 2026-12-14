@@ -90,9 +90,9 @@ class RoleMetadata:
         if not Role.exists(role):
             raise UnknownRoleError(role)
         if changes.get('alias') is not None:
-            cls._reject_alias_used_by_other_role(role, changes['alias'])
+            cls._require_alias_unused_by_other_roles(role, changes['alias'])
         if changes.get('tags'):
-            _reject_unregistered_tags(changes['tags'])
+            _require_registered_tags(changes['tags'])
 
         try:
             result = cls.collection.update_one(
@@ -117,14 +117,14 @@ class RoleMetadata:
                 cls.delete(role)
 
     @classmethod
-    def _reject_alias_used_by_other_role(cls, role, alias):
+    def _require_alias_unused_by_other_roles(cls, role, alias):
         owner = cls.collection.find_one(
             {'alias_key': _alias_key(alias), 'role': {'$ne': role}}, {'role': True})
         if owner:
             raise DuplicateAliasError(alias, owner['role'])
 
 
-def _reject_unregistered_tags(tags):
+def _require_registered_tags(tags):
     unregistered = RoleTag.find_unregistered(tags)
     if unregistered:
         raise UnknownTagError(unregistered)

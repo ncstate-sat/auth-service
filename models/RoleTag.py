@@ -55,7 +55,7 @@ class RoleTag:
     @classmethod
     def create(cls, name, description=None):
         """Registers a new tag, optionally with a description, and returns it."""
-        cls._reject_name_differing_only_by_case(name)
+        cls._require_name_not_taken_ignoring_case(name)
         document = {'name': name, 'name_key': _name_key(name)}
         if description is not None:
             document['description'] = description
@@ -80,7 +80,7 @@ class RoleTag:
         return cls.collection.delete_one({'name': name}).deleted_count == 1
 
     @classmethod
-    def _reject_name_differing_only_by_case(cls, name):
+    def _require_name_not_taken_ignoring_case(cls, name):
         existing = cls.collection.find_one({'name_key': _name_key(name)}, {'name': True})
         if existing:
             raise DuplicateTagError(name, existing['name'])
