@@ -95,7 +95,8 @@ Permissions:
 
 - **Reading metadata** requires `read` on the role, e.g. `viewer:read`. `GET /role-metadata/{role}` returns 403 without it, and `GET /role-metadata` leaves out the roles you can't read.
 - **Setting or deleting a role's metadata** (`POST /role-metadata`, `DELETE /role-metadata/{role}`) requires `roleupdate` on that role, e.g. `viewer:roleupdate`. That includes adding or removing its tags.
-- **Every `/role-tags` endpoint** (list, create, update, delete) requires the reserved `auth:managetags` permission. Like any `auth:*` permission, anyone with `roleupdate` on a role can grant it to that role, and the root admin can always manage tags.
+- **Listing tags** (`GET /role-tags`) is public: it needs no token.
+- **Creating, updating, or deleting tags** (`POST`, `PATCH`, `DELETE /role-tags`) requires the reserved `auth:managetags` permission. Like any `auth:*` permission, anyone with `roleupdate` on a role can grant it to that role, and the root admin can always manage tags.
 
 Requests without the needed permission get a 403.
 

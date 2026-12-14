@@ -17,11 +17,11 @@ def require_tag_management_permission(authorization: str = Header(default=None))
                             detail='This account is not authorized to manage role tags.')
 
 
-router = APIRouter(
-    prefix='/role-tags', tags=['Role Tags'],
-    dependencies=[Depends(require_tag_management_permission)],
-    responses={status.HTTP_403_FORBIDDEN: {'description': 'Missing auth:managetags permission'}},
-)
+router = APIRouter(prefix='/role-tags', tags=['Role Tags'])
+
+REQUIRES_TAG_MANAGEMENT = [Depends(require_tag_management_permission)]
+MISSING_TAG_MANAGEMENT_RESPONSE = {
+    status.HTTP_403_FORBIDDEN: {'description': 'Missing auth:managetags permission'}}
 
 
 class RoleTagResponse(BaseModel):
@@ -86,7 +86,9 @@ def get_all_role_tags():
 
 
 @router.post('', response_model=RoleTagResponse, status_code=status.HTTP_201_CREATED,
-             responses={status.HTTP_409_CONFLICT: {'description': 'Tag already exists'}})
+             dependencies=REQUIRES_TAG_MANAGEMENT,
+             responses={**MISSING_TAG_MANAGEMENT_RESPONSE,
+                        status.HTTP_409_CONFLICT: {'description': 'Tag already exists'}})
 def create_role_tag(body: CreateRoleTagRequestBody):
     """Registers a tag so it can be assigned to roles. Names are unique, ignoring case."""
     try:
@@ -95,7 +97,8 @@ def create_role_tag(body: CreateRoleTagRequestBody):
         raise HTTPException(status.HTTP_409_CONFLICT, detail=str(error)) from error
 
 
-@router.patch('/{name:path}', response_model=RoleTagResponse)
+@router.patch('/{name:path}', response_model=RoleTagResponse,
+              dependencies=REQUIRES_TAG_MANAGEMENT, responses=MISSING_TAG_MANAGEMENT_RESPONSE)
 def update_role_tag(name: str, body: UpdateRoleTagRequestBody):
     """Updates a tag's description. Names can't be changed; the name must match exactly."""
     tag = RoleTag.update_description(name, body.description)
@@ -105,7 +108,9 @@ def update_role_tag(name: str, body: UpdateRoleTagRequestBody):
 
 
 @router.delete('/{name:path}', status_code=status.HTTP_204_NO_CONTENT,
-               responses={status.HTTP_409_CONFLICT: {'description': 'Tag is assigned to roles'}})
+               dependencies=REQUIRES_TAG_MANAGEMENT,
+               responses={**MISSING_TAG_MANAGEMENT_RESPONSE,
+                          status.HTTP_409_CONFLICT: {'description': 'Tag is assigned to roles'}})
 def delete_role_tag(name: str):
     """Deletes a tag. Rejected with 409 while any role still has the tag."""
     if not RoleTag.exists(name):

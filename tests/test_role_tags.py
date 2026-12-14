@@ -219,16 +219,25 @@ def test_tag_names_containing_a_slash_work_in_the_path():
     assert client.delete('/role-tags/team%2Fplatform').status_code == 204
 
 
-TAG_ENDPOINTS = [
-    ('get', '/role-tags', None),
+def test_anyone_can_list_tags_without_a_token(monkeypatch):
+    create_tag('Feature', 'Feature flags')
+    monkeypatch.delitem(client.headers, 'Authorization')
+
+    response = client.get('/role-tags')
+
+    assert response.status_code == 200
+    assert response.json() == {'role_tags': [{'name': 'Feature', 'description': 'Feature flags'}]}
+
+
+TAG_MANAGEMENT_ENDPOINTS = [
     ('post', '/role-tags', {'name': 'Beta'}),
     ('patch', '/role-tags/Feature', {'description': 'Feature flags'}),
     ('delete', '/role-tags/Feature', None),
 ]
 
 
-@pytest.mark.parametrize('method, path, body', TAG_ENDPOINTS)
-def test_every_endpoint_requires_managetags(monkeypatch, method, path, body):
+@pytest.mark.parametrize('method, path, body', TAG_MANAGEMENT_ENDPOINTS)
+def test_every_management_endpoint_requires_managetags(monkeypatch, method, path, body):
     create_tag('Feature')
     monkeypatch.setattr(enforcer, 'enforce', lambda sub, obj, act: (
         sub == TAG_MANAGER_EMAIL or (sub == OTHER_EMAIL and act == 'roleupdate')))
@@ -240,7 +249,8 @@ def test_every_endpoint_requires_managetags(monkeypatch, method, path, body):
         'role_tags': [{'name': 'Feature', 'description': None}]}
 
 
-@pytest.mark.parametrize('method, path, body', TAG_ENDPOINTS)
+@pytest.mark.parametrize('method, path, body',
+                         [('get', '/role-tags', None), *TAG_MANAGEMENT_ENDPOINTS])
 def test_root_admin_can_use_every_endpoint(monkeypatch, method, path, body):
     create_tag('Feature')
     monkeypatch.setattr(enforcer, 'enforce', lambda *_request: False)

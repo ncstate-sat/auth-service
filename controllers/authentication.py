@@ -2,6 +2,7 @@ from fastapi import APIRouter, Header, Response, status
 from pydantic import BaseModel
 from models.Account import Account
 from models.Token import Token
+from util.bearer_token import bearer_token_from_header
 from util.identity import SERVICE_ACCOUNT_EMAIL_PATTERN, verify_google_credential
 
 router = APIRouter()
@@ -80,8 +81,7 @@ def login(authorization: str = Header(default=None)):
 
     For now, this function is only used to test the service.
     """
-    token = authorization.split(' ')[1]
-    payload = Token.decode_token(token)
+    payload = Token.decode_token(bearer_token_from_header(authorization))
 
     return payload
 

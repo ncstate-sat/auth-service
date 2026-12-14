@@ -99,7 +99,6 @@ def test_impersonate_rejects_invalid_email():
     ('get', '/role-metadata', None),
     ('post', '/role-metadata', {'role': 'member', 'alias': 'Member'}),
     ('delete', '/role-metadata/member', None),
-    ('get', '/role-tags', None),
 ])
 def test_auth_service_rejects_impersonation_tokens(method, path, body):
     response = client.request(method, path, json=body, headers=impersonation_headers())
