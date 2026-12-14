@@ -98,7 +98,9 @@ class RoleMetadata:
             result = cls.collection.update_one(
                 {'role': role}, _build_update(changes), upsert=True)
         except DuplicateKeyError as error:
-            raise DuplicateAliasError(changes.get('alias')) from error
+            if _is_alias_conflict(error):
+                raise DuplicateAliasError(changes.get('alias')) from error
+            raise
 
         return cls.find_by_role(role), result.upserted_id is not None
 
@@ -126,6 +128,12 @@ def _reject_unregistered_tags(tags):
     unregistered = RoleTag.find_unregistered(tags)
     if unregistered:
         raise UnknownTagError(unregistered)
+
+
+def _is_alias_conflict(error):
+    """Whether a duplicate-key error came from the alias index rather than the role index."""
+    conflicting_index = (error.details or {}).get('keyPattern', {})
+    return 'alias_key' in conflicting_index
 
 
 def _alias_key(alias):
