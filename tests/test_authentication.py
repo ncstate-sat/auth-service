@@ -1,4 +1,6 @@
 import os
+
+import pytest
 from fastapi.testclient import TestClient
 from main import app
 from models.Account import Account
@@ -61,6 +63,42 @@ def test_decode_token():
         '/login', headers={'Authorization': 'Bearer ' + INVALID_SIGNATURE_JWT})
     assert bad_signature_response.status_code == 400
     assert 'email' not in expired_response.json()
+
+
+@pytest.mark.parametrize('headers', [
+    {},
+    {'Authorization': ''},
+    {'Authorization': 'Bearer'},
+    {'Authorization': 'Bearer '},
+    {'Authorization': 'Basic dXNlcjpwYXNz'},
+])
+def test_login_rejects_a_missing_or_malformed_authorization_header(headers):
+    response = client.post('/login', headers=headers)
+
+    assert response.status_code == 401
+    assert response.headers['WWW-Authenticate'] == 'Bearer'
+
+
+@pytest.mark.parametrize('token', ['garbage', 'not.a.jwt', 'a.b.c.d'])
+def test_login_rejects_a_malformed_token(token):
+    response = client.post('/login', headers={'Authorization': f'Bearer {token}'})
+
+    assert response.status_code == 401
+
+
+def test_refresh_token_rejects_a_malformed_token():
+    response = client.post('/refresh-token', json={'token': 'garbage'})
+
+    assert response.status_code == 401
+    assert 'token' not in response.json()
+
+
+def test_login_accepts_a_lowercase_bearer_scheme():
+    token = Token.generate_token({'email': EMAIL})
+
+    response = client.post('/login', headers={'Authorization': f'bearer {token}'})
+
+    assert response.status_code == 200
 
 
 def test_refresh_token(monkeypatch):

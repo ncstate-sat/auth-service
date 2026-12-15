@@ -32,6 +32,8 @@ class Token:
         except jwt.exceptions.InvalidSignatureError:
             raise HTTPException(400, detail=("Token has an invalid signature. "
                                              "Check the JWT_SECRET variable."))
+        except jwt.exceptions.InvalidTokenError:
+            raise HTTPException(401, detail="Token is malformed or otherwise invalid")
 
     @staticmethod
     def generate_token(payload):
